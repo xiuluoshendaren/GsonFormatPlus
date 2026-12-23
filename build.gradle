@@ -29,6 +29,11 @@ intellij {
 sourceCompatibility = javaVersion
 targetCompatibility = javaVersion
 
+dependencies {
+    // IDEA 2026.3 removed the bundled SwingX library.
+    implementation 'org.swinglabs:swingx:1.6.1'
+}
+
 repositories {
     mavenCentral()
     maven {

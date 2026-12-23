@@ -7,6 +7,7 @@ import com.foxsteps.gsonformat.entity.*;
 import com.foxsteps.gsonformat.tools.json.JSONArray;
 import com.foxsteps.gsonformat.tools.json.JSONObject;
 import com.foxsteps.gsonformat.ui.FieldsDialog;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.*;
@@ -134,7 +135,8 @@ public class ConvertBridge {
         if (json != null) {
             try {
                 //获取目标类
-                ClassEntity classEntity = collectClassAttribute(targetClass, Config.getInstant().isReuseEntity());
+                boolean reuseEntity = Config.getInstant().isReuseEntity();
+                ClassEntity classEntity = ReadAction.compute(() -> collectClassAttribute(targetClass, reuseEntity));
                 if (classEntity != null) {
                     //添加已声明的字段
                     for (FieldEntity item : classEntity.getFields()) {
@@ -144,7 +146,7 @@ public class ConvertBridge {
                 }
                 //单独生成子类
                 if (Config.getInstant().isSplitGenerate()) {
-                    collectPackAllClassName();
+                    ReadAction.run(this::collectPackAllClassName);
                 }
                 operator.setVisible(false);
                 parseJson(json);
@@ -460,12 +462,14 @@ public class ConvertBridge {
     }
 
     private void handleVirgoMode(JSONObject json, List<String> fieldList) {
-        generateClassEntity.setClassName("");
-        generateClassEntity.setPsiClass(targetClass);
-        Map<String, FieldApiInfo> fieldApiInfoMap = FieldHelper.getFieldApiInfo(jsonComment, Config.getInstant().getSuffixStr());
+        ReadAction.run(() -> {
+            generateClassEntity.setClassName("");
+            generateClassEntity.setPsiClass(targetClass);
+            Map<String, FieldApiInfo> fieldApiInfoMap = FieldHelper.getFieldApiInfo(jsonComment, Config.getInstant().getSuffixStr());
 
-        List<FieldEntity> fields = createFields(json, fieldApiInfoMap, fieldList, generateClassEntity);
-        generateClassEntity.addAllFields(fields);
+            List<FieldEntity> fields = createFields(json, fieldApiInfoMap, fieldList, generateClassEntity);
+            generateClassEntity.addAllFields(fields);
+        });
         FieldsDialog fieldsDialog = new FieldsDialog(operator, generateClassEntity, factory,
                 targetClass, currentClass, file, project, generateClassName);
         fieldsDialog.setSize(900, 500);
@@ -897,4 +901,3 @@ public class ConvertBridge {
         PATH_ERROR;
     }
 }
-

@@ -4,7 +4,6 @@ import com.foxsteps.gsonformat.entity.ClassEntity;
 import com.foxsteps.gsonformat.process.ClassProcessor;
 import com.foxsteps.gsonformat.process.IProcessor;
 import com.foxsteps.gsonformat.ui.Toast;
-import com.intellij.openapi.application.RunResult;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
@@ -25,7 +24,7 @@ import java.util.List;
  * Date: 14-7-4
  * Time: 下午3:58
  */
-public class DataWriter extends WriteCommandAction.Simple {
+public class DataWriter {
 
     private PsiClass cls;
     private PsiElementFactory factory;
@@ -35,7 +34,6 @@ public class DataWriter extends WriteCommandAction.Simple {
     private List<String> generateClassList = new ArrayList<>();
 
     public DataWriter(PsiFile file, Project project, PsiClass cls) {
-        super(project, file);
         factory = JavaPsiFacade.getElementFactory(project);
         this.file = file;
         this.project = project;
@@ -44,13 +42,14 @@ public class DataWriter extends WriteCommandAction.Simple {
 
     public void execute(ClassEntity targetClass) {
         this.targetClass = targetClass;
-        ProgressManager.getInstance().run(new Task.Backgroundable(project, "GsonFormat") {
+        ProgressManager.getInstance().run(new Task.Backgroundable(project, "GsonFormat", true, null) {
 
             @Override
             public void run(ProgressIndicator progressIndicator) {
                 progressIndicator.setIndeterminate(true);
                 long currentTimeMillis = System.currentTimeMillis();
-                execute();
+                WriteCommandAction.runWriteCommandAction(project, "GsonFormat", null,
+                        DataWriter.this::run, file);
                 progressIndicator.setIndeterminate(false);
                 progressIndicator.setFraction(1.0);
                 StringBuffer sb = new StringBuffer();
@@ -66,14 +65,7 @@ public class DataWriter extends WriteCommandAction.Simple {
         });
     }
     
-    @Override
-    @Deprecated()
-    public RunResult execute() {
-        return super.execute();
-    }
-
-    @Override
-    protected void run() {
+    private void run() {
         if (targetClass == null) {
             return;
         }

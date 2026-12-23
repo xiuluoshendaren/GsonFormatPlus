@@ -2,6 +2,7 @@ package com.foxsteps.gsonformat.common;
 
 import com.intellij.ide.util.DirectoryUtil;
 import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.*;
 import com.intellij.psi.impl.source.PsiJavaFileImpl;
@@ -17,6 +18,10 @@ import java.io.File;
 public class PsiClassUtil {
 
     public static PsiClass exist(PsiFile psiFile, String generateClass) {
+        return ReadAction.compute(() -> doExist(psiFile, generateClass));
+    }
+
+    private static PsiClass doExist(PsiFile psiFile, String generateClass) {
         PsiClass psiClass = null;
         PsiDirectory psiDirectory = getJavaSrc(psiFile);
         if (psiDirectory == null || psiDirectory.getVirtualFile().getCanonicalPath() == null) {
